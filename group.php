@@ -23,6 +23,11 @@
  * This page will print the form to list users enroled in the course
  * The teacher will then be able to give/remove networking possibilities
  */
+
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 require('../../config.php');
 require_once($CFG->dirroot.'/blocks/group_network/group_form.php');
 require_once($CFG->dirroot.'/blocks/group_network/lib.php');
