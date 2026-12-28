@@ -16,7 +16,9 @@
 
 namespace block_group_network\controller;
 
-defined('MOODLE_INTERNAL') || die();
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
 /**
  * This is the processing part of the network assign

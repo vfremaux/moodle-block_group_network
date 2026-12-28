@@ -14,6 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+
 $string['group_network:manageaccess'] = 'Gérer l\'accès réseau des participants';
 $string['group_network:addinstance'] = 'Ajouter une instance';
 $string['group_network:myaddinstance'] = 'Ajouter une instance à ma page';
