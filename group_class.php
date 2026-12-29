@@ -1,12 +1,25 @@
 <?PHP
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * This form is only accessible by an editing teacher and will display the enroled user in the course.
  * The teacher will then be able to give networking access to selected users by changing a checkbox status
  * that is hidden in their profile
  *
- * @package block-groupnet
- * @category block
+ * @package block_group_network
  * @author Edouard Poncelet (edouard.poncelet@gmail.com)
  * @copyright valeisti (http://www.valeisti.fr)
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL
@@ -15,56 +28,70 @@
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
 
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir.'/formslib.php');
 
+/**
+ * Block group network group form class.
+ */
 class block_group_network_group_form extends moodleform {
- 
-     var $mnethostid;
-     var $groups;
-     var $blockinstance;
 
-     function __construct($mnethostid, &$groups, &$theBlock) {
-         $this->mnethostid = $mnethostid;
-         $this->groups = $groups;
-         $this->blockinstance = $theBlock;
-         parent::__construct();
-     }
- 
-    function definition() {
-        global $CFG, $COURSE, $USER, $DB;
- 
+    /** @var int Mnethostid. */
+    public $mnethostid;
+    /** @var array Groups. */
+    public $groups;
+    /** @var mixed Blockinstance. */
+    public $blockinstance;
+
+    /**
+     * Constructor.
+     * @param int $mnethostid
+     * @param array $groups
+     * @param mixed $theblock
+     */
+    public function __construct($mnethostid, &$groups, &$theblock) {
+        $this->mnethostid = $mnethostid;
+        $this->groups = $groups;
+        $this->blockinstance = $theblock;
+        parent::__construct();
+    }
+
+    /**
+     * Form definition.
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
+     */
+    public function definition() {
+        global $COURSE, $DB;
+
         $mform =& $this->_form;
-        
-        // calculating platform field
-        
-        $mnethost = $DB->get_record('mnet_host', array('id' => $this->mnethostid));
-        
+
+        // Calculating platform field.
+
+        $mnethost = $DB->get_record('mnet_host', ['id' => $this->mnethostid]);
+
         preg_match('/http:\/\/(.*?)\./', $mnethost->wwwroot, $matches);
         $hostradical = str_replace('-', '', $matches[1]);
         $fieldname = 'access'.strtoupper($hostradical);
 
-        if(!($netfield = $DB->get_record('user_info_field', array('shortname' => $fieldname)))){
-            print_error('accessnetworknotinitialized', 'block_group_network');
+        if (!($netfield = $DB->get_record('user_info_field', ['shortname' => $fieldname]))) {
+            throw new moodle_exception('accessnetworknotinitialized', 'block_group_network');
         }
 
         $mform->addElement('hidden', 'fieldid', $netfield->id);
         $mform->addElement('hidden', 'courseid', $COURSE->id);
         $mform->addElement('hidden', 'blockid', $this->blockinstance->id);
 
-        // We select every student in the course and will compare them to the network possibilities
+        // We select every student in the course and will compare them to the network possibilities.
 
-        $coursecontext = context_course::instance($COURSE->id);
         $context = context_block::instance($this->blockinstance->id);
-        
-        $groupauthorisations = array();
-        $authorisedgroups = array();
-        $haveauthorisedgroups = array();
-        $unauthorisedgroups = array();
-        $groupsize = array();
-        $groupmembers = array();
+
+        $groupauthorisations = [];
+        $groupsize = [];
+        $groupmembers = [];
 
         foreach ($this->groups as $group) {
 
@@ -72,12 +99,14 @@ class block_group_network_group_form extends moodleform {
                 $groupauthorisations[$group->id] = 0;
                 $groupsize[$group->id] = 0;
             }
-            
+
             if ($members = groups_get_members($group->id)) {
                 foreach ($members as $amember) {
-                    if (has_capability('block/group_network:manageaccess', $context, $amember->id)) continue;
-                    $tag = $DB->get_record('user_info_data', array('userid' => $amember->id, 'fieldid' => $netfield->id));
-                    if($tag && ($tag->data == 1)){
+                    if (has_capability('block/group_network:manageaccess', $context, $amember->id)) {
+                        continue;
+                    }
+                    $tag = $DB->get_record('user_info_data', ['userid' => $amember->id, 'fieldid' => $netfield->id]);
+                    if ($tag && ($tag->data == 1)) {
                         $groupauthorisations[$group->id]++;
                         $class = "authorized";
                     } else {
@@ -92,43 +121,52 @@ class block_group_network_group_form extends moodleform {
         $mform->addElement('header', '', get_string('networkauthorizations', 'block_group_network'));
         foreach ($this->groups as $group) {
             if ($groupauthorisations[$group->id] == $groupsize[$group->id]) {
-                // full authorized
+                // Full authorized.
                 $groupdefault = 2;
-            } elseif ($groupauthorisations[$group->id] == 0) {
-                // full unauthorized
+            } else if ($groupauthorisations[$group->id] == 0) {
+                // Full unauthorized.
                 $groupdefault = 1;
             } else {
-                // some are unauthorized but not all
+                // Some are unauthorized but not all.
                 $groupdefault = 0;
             }
 
             $grouppicture = print_group_picture($group, $COURSE->id, false, true);
             $groupmemberlist = implode(', ', $groupmembers[$group->id]);
-            $groupmemberlist = (!empty($groupmemberlist)) ? "($groupmemberlist)" : '' ;
-            $grouplabel = $grouppicture. ' ' . $group->name.'<br/>'.$groupmemberlist;
+            $groupmemberlist = (!empty($groupmemberlist)) ? "($groupmemberlist)" : '';
+            $grouplabel = $grouppicture.' '.$group->name.'<br/>'.$groupmemberlist;
 
-            $radioarr = array();
-            $radioarr[] = & $mform->createElement('radio', 'group'.$group->id, '', get_string('disableall', 'block_group_network'), GROUP_NETWORK_DISABLE_MEMBERS, array());
-            $radioarr[] = & $mform->createElement('radio', 'group'.$group->id, '', get_string('partial', 'block_group_network'), 0, array('disabled' => 1));
-            $radioarr[] = & $mform->createElement('radio', 'group'.$group->id, '', get_string('enableall', 'block_group_network'), GROUP_NETWORK_ENABLE_MEMBERS, array());
+            $radioarr = [];
+            $label = get_string('disableall', 'block_group_network');
+            $radioarr[] = & $mform->createElement('radio', 'group'.$group->id, '', $label, GROUP_NETWORK_DISABLE_MEMBERS, []);
+            $label = get_string('partial', 'block_group_network');
+            $radioarr[] = & $mform->createElement('radio', 'group'.$group->id, '', $label, 0, ['disabled' => 1]);
+            $label = get_string('enableall', 'block_group_network');
+            $radioarr[] = & $mform->createElement('radio', 'group'.$group->id, '', $label, GROUP_NETWORK_ENABLE_MEMBERS, []);
             $mform->setDefault('group'.$group->id, $groupdefault);
-            $mform->addGroup($radioarr, 'groupaccess'.$group->id, $grouplabel, array('&nbsp;&nbsp;&nbsp;'), false);
+            $mform->addGroup($radioarr, 'groupaccess'.$group->id, $grouplabel, ['&nbsp;&nbsp;&nbsp;'], false);
         }
 
         $mform->addElement('header', '', '');
 
-        $group2 = array();
+        $group2 = [];
         $group2[] = & $mform->createElement('submit', 'perform', get_string('process', 'block_group_network'));
         $group2[] = & $mform->createElement('cancel', 'cancelbutton', get_string('cancel'));
-        $mform->addGroup($group2, 'submits', '', array('&nbsp;&nbsp;'), false);
+        $mform->addGroup($group2, 'submits', '', ['&nbsp;&nbsp;'], false);
     }
 
-    function validation($data) {
-        $errors = array();
-        
+    /**
+     * Form validation.
+     * @param object $data
+     * @return mixed
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    public function validation($data) {
+        $errors = [];
+
         return $errors;
     }
-}     
+}
 
 
-?>
+

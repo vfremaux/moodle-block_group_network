@@ -14,15 +14,22 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+/**
+ * Targetchoice of the block_group_network plugin.
+ *
+ * @package block_group_network
+ * @copyright valeisti (http://www.valeisti.fr)
+ * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 defined('MOODLE_INTERNAL') || die();
 
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
 
-/**
+/*
  * @package block_group_network
- * @category blocks
  * @author Edouard Poncelet (edouard.poncelet@gmail.com)
  * @copyright valeisti (http://www.valeisti.fr)
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL
@@ -75,38 +82,44 @@ $sql = "
     ORDER BY
         h.name ASC";
 
-$id_providers       = array();
-$service_providers  = array();
-if ($resultset = $DB->get_records_sql($sql, array($CFG->mnet_localhost_id))) {
-    foreach($resultset as $hostservice) {
+$idproviders       = [];
+$serviceproviders  = [];
+if ($resultset = $DB->get_records_sql($sql, [$CFG->mnet_localhost_id])) {
+    foreach ($resultset as $hostservice) {
         if (!empty($hostservice->idppublish) && !empty($hostservice->spsubscribe)) {
-            $service_providers[$hostservice->id] = array('id' => $hostservice->id, 'name' => $hostservice->hostname, 'wwwroot' => $hostservice->wwwroot);
+            $serviceproviders[$hostservice->id] = [
+                'id' => $hostservice->id,
+                'name' => $hostservice->hostname,
+                'wwwroot' => $hostservice->wwwroot,
+            ];
             $hostlist[$hostservice->id] = $hostservice->hostname;
         }
         if (!empty($hostservice->idpsubscribe) && !empty($hostservice->sppublish)) {
-            $id_providers[]= array('id' => $hostservice->id, 'name' => $hostservice->hostname, 'wwwroot' => $hostservice->wwwroot);
+            $idproviders[] = ['id' => $hostservice->id, 'name' => $hostservice->hostname, 'wwwroot' => $hostservice->wwwroot];
         }
     }
 }
 
 // Preselect a unique platform.
-if ($service_providers && count($service_providers) == 1) {
-    $hostids = array_keys($service_providers);
+if ($serviceproviders && count($serviceproviders) == 1) {
+    $hostids = array_keys($serviceproviders);
     $platformid = $hostids[0];
 }
 
 // Printing the platform adress and the subnet name.
 
 // Printing the dropdown list.
-if (!empty($service_providers)) {
+if (!empty($serviceproviders)) {
     echo '<div class="group-network-targetchoice" align="center">';
     echo get_string('wheretoopen', 'block_group_network');
-    echo $OUTPUT->single_select(new moodle_url('/blocks/group_network/'.$choicemode.'.php', array('courseid' => $courseid, 'blockid' => $blockid)), 'platformid', $hostlist, $platformid);
+    $choiceurl = new moodle_url('/blocks/group_network/'.$choicemode.'.php', ['courseid' => $courseid, 'blockid' => $blockid]);
+    echo $OUTPUT->single_select($choiceurl, 'platformid', $hostlist, $platformid);
     echo '</div>';
 } else {
     echo $OUTPUT->notification(get_string('noplatform', 'block_group_network'));
     echo '<div class="group-network-targetchoice" align="center">';
-    echo $OUTPUT->single_button(new moodle_url('/course/view.php', array('id' => $courseid)), get_string('backtocourse', 'block_group_network'));
+    $backurl = new moodle_url('/course/view.php', ['id' => $courseid]);
+    echo $OUTPUT->single_button($backurl, get_string('backtocourse', 'block_group_network'));
     echo '</div>';
     echo $OUTPUT->footer($course);
     die;

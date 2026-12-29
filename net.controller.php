@@ -19,61 +19,73 @@ namespace block_group_network\controller;
 // Abusive PSR12 rule : adds useless spaces in string concatenation.
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
 // phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
 
 /**
  * This is the processing part of the network assign
  * This page is called by the forms defined in single_class.php
  *
  * @package block_group_network
- * @category block
  * @author Edouard Poncelet (edouard.poncelet@gmail.com)
  * @copyright valeisti (http://www.valeisti.fr)
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL
  */
 
+/**
+ * Net controller class.
+ */
 class net_controller {
 
-    function process($action, $form = null, $environment) {
+    /**
+     * Process.
+     * @param mixed $action
+     * @param mixed $form
+     * @param mixed $environment
+     * @return mixed
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    public function process($action, $form, $environment) {
         global $DB, $OUTPUT;
 
         $str = '';
 
         switch($action) {
 
-            //    ADD CASE
+            // ADD CASE.
             case 1:
                 $todo = optional_param_array('local', '', PARAM_INT);
-                $fieldid = required_param('fieldid', PARAM_INT); //id of the custom profile field
+                $fieldid = required_param('fieldid', PARAM_INT); // Id of the custom profile field.
 
-                //Now the action
+                // Now the action.
                 foreach ($todo as $studentid) {
-                    $user = $DB->get_record('user', array('id' => $studentid));
+                    $user = $DB->get_record('user', ['id' => $studentid]);
                     $uid = new \Stdclass();
                     $uid->userid = $studentid;
                     $uid->fieldid = $fieldid;
-                    $uid->data =  1; // we enforce the 1 because the relative field is a checkbox that needs to be checked
+                    $uid->data = 1; // We enforce the 1 because the relative field is a checkbox that needs to be checked.
                     $DB->insert_record('user_info_data', $uid);
                     $str .= $OUTPUT->box(get_string('usergranted', 'block_group_network', fullname($user)));
                 }
                 break;
 
-            //    REMOVE CASE
+            // REMOVE CASE.
             case 2:
-                $todo = optional_param_array('net', array(), PARAM_INT);
-                $fieldid = required_param('fieldid', PARAM_INT); //id of the custom profile field
+                $todo = optional_param_array('net', [], PARAM_INT);
+                $fieldid = required_param('fieldid', PARAM_INT); // Id of the custom profile field.
 
-                //Now the action
+                // Now the action.
                 foreach ($todo as $studentid) {
-                    $user = $DB->get_record('user', array('id' => $studentid));
-                    $DB->delete_records('user_info_data', array('userid' => $studentid, 'fieldid' => $fieldid));
+                    $user = $DB->get_record('user', ['id' => $studentid]);
+                    $DB->delete_records('user_info_data', ['userid' => $studentid, 'fieldid' => $fieldid]);
                     $str .= $OUTPUT->box(get_string('userrevoked', 'block_group_network', fullname($user)));
                 }
                 break;
 
             case 3:
-                $todo = optional_param_array('local', array(), PARAM_INT);
-                $fieldid = required_param('fieldid', PARAM_INT); //id of the custom profile field
-                $groupid = required_param('groupid', PARAM_INT); //id of the custom profile field
+                $todo = optional_param_array('local', [], PARAM_INT);
+                $fieldid = required_param('fieldid', PARAM_INT); // Id of the custom profile field.
+                $groupid = required_param('groupid', PARAM_INT); // Id of the custom profile field.
 
                 foreach ($todo as $groupid) {
 
@@ -84,14 +96,14 @@ class net_controller {
                     $record->platformid = $platformid;
                     $DB->insert_record('block_group_network', $record);
 
-                    $groupmembers = $DB->get_records('groups_members', array('groupid' => $groupid));
+                    $groupmembers = $DB->get_records('groups_members', ['groupid' => $groupid]);
 
                     foreach ($groupmembers as $student) {
                         $studentid = $student->userid;
                         $uid = new \StdClass();
                         $uid->userid = $studentid;
                         $uid->fieldid = $fieldid;
-                        $uid->data = 1; // we enforce the 1 because the relative field is a checkbox that needs to be checked
+                        $uid->data = 1; // We enforce the 1 because the relative field is a checkbox that needs to be checked.
                         $DB->insert_record('user_info_data', $uid);
                         $str .= $OUTPUT->box(get_string('usergranted', 'block_group_network', fullname($user)));
                     }
@@ -101,34 +113,34 @@ class net_controller {
 
             case 4:
 
-                $todo = optional_param_array('net', array(), PARAM_INT);
-                $fieldid = required_param('fieldid', PARAM_INT); //id of the custom profile field
-                $groupid = required_param('groupid', PARAM_INT); //id of the custom profile field
+                $todo = optional_param_array('net', [], PARAM_INT);
+                $fieldid = required_param('fieldid', PARAM_INT); // Id of the custom profile field.
+                $groupid = required_param('groupid', PARAM_INT); // Id of the custom profile field.
 
                 foreach ($todo as $groupid) {
 
                     $group = groups_get_group($groupid);
 
-                    $groupmembers = $DB->get_records('groups_members', array('groupid' => $groupid));
+                    $groupmembers = $DB->get_records('groups_members', ['groupid' => $groupid]);
 
                     foreach ($groupmembers as $student) {
                         $studentid = $student->userid;
-                        $user = $DB->get_record('user', array('id' => $studentid));
-                        $DB->delete_records('user_info_data', array('userid' => $studentid, 'fieldid' => $fieldid));
+                        $user = $DB->get_record('user', ['id' => $studentid]);
+                        $DB->delete_records('user_info_data', ['userid' => $studentid, 'fieldid' => $fieldid]);
                         $str .= $OUTPUT->box(get_string('userrevoked', 'block_group_network', fullname($user)));
                     }
 
-                    $DB->delete_records('block_group_network', array('groupid' => $groupid, 'platformid' => $platformid));
+                    $DB->delete_records('block_group_network', ['groupid' => $groupid, 'platformid' => $platformid]);
 
                     $str .= $OUTPUT->box(get_string('groupcomplete', 'block_group_network', $group->name));
                 }
                 break;
 
-            //    NOT TO HAPPEN => Wrong id
+            // NOT TO HAPPEN => Wrong id.
             default:
-                 print_error('erroraction', 'block_group_network');
+                 throw new \moodle_exception('erroraction', 'block_group_network');
         }
 
         return $str;
-   }
+    }
 }

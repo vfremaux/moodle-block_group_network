@@ -35,7 +35,7 @@ $plugin->component = 'block_group_network'; // Full name of the plugin (used for
 $plugin->maturity = MATURITY_STABLE;
 $plugin->release = '4.5.0 (build 2025011400)';
 $plugin->supported = [401, 405];
-$plugin->dependencies = array('block_user_mnet_hosts' => '*');
+$plugin->dependencies = ['block_user_mnet_hosts' => '*'];
 
 // Non moodle attributes.
-$plugin->codeincrement = '4.5.0001';
+$plugin->codeincrement = '4.5.0002';

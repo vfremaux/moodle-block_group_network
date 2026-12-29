@@ -14,41 +14,48 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-defined('MOODLE_INTERNAL') || die();
-
-// Abusive PSR12 rule : adds useless spaces in string concatenation.
-// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
-// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
-
 /**
  * This form is only accessible by an editing teacher and will display the enroled user in the course.
  * The teacher will then be able to give networking access to selected users by changing a checkbox status
  * that is hidden in their profile
  *
  * @package block_group_network
- * @category blocks
  * @author Edouard Poncelet (edouard.poncelet@gmail.com)
+ * @copyright valeisti (http://www.valeisti.fr)
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL
  */
 
-require_once ($CFG->libdir.'/formslib.php');
+defined('MOODLE_INTERNAL') || die();
+
+// Abusive PSR12 rule : adds useless spaces in string concatenation.
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceBefore
+// phpcs:disable PSR12.Operators.OperatorSpacing.NoSpaceAfter
+// phpcs:disable moodle.Commenting.ValidTags.Invalid
+
+require_once($CFG->libdir.'/formslib.php');
 require_once($CFG->dirroot.'/blocks/user_mnet_hosts/xlib.php');
 
+/**
+ * Block group network single form class.
+ */
 class block_group_network_single_form extends moodleform {
 
-    function definition() {
-        global $CFG, $COURSE, $DB;
- 
+    /**
+     * Form definition.
+     */
+    public function definition() {
+        global $COURSE, $DB;
+
         $mform =& $this->_form;
 
-        // calculating platform field.
+        // Calculating platform field.
 
-        $mnethost = $DB->get_record('mnet_host', array('id' => $this->_customdata['mnethostid']));
+        $mnethost = $DB->get_record('mnet_host', ['id' => $this->_customdata['mnethostid']]);
 
         $fieldname = user_mnet_hosts_get_accesskey($mnethost->wwwroot, true);
 
-        if (!($netfield = $DB->get_record('user_info_field', array('shortname' => $fieldname)))) {
-            print_error('accessnetworknotinitialized', 'block_group_network');
+        if (!($netfield = $DB->get_record('user_info_field', ['shortname' => $fieldname]))) {
+            throw new moodle_exception('accessnetworknotinitialized', 'block_group_network');
         }
 
         $mform->addElement('hidden', 'fieldid', $netfield->id);
@@ -60,21 +67,20 @@ class block_group_network_single_form extends moodleform {
         $mform->addElement('hidden', 'courseid', $COURSE->id);
         $mform->setType('courseid', PARAM_INT);
 
-        // We select every student in the course and will compare them to the network possibilities
+        // We select every student in the course and will compare them to the network possibilities.
 
-        $context = context_block::instance($this->_customdata['blockid']);
         $coursecontext = context_course::instance($COURSE->id);
 
         if ($this->_customdata['users']) {
 
-            $authorisedusers = array();
-            $unauthorisedusers = array();
+            $authorisedusers = [];
+            $unauthorisedusers = [];
             foreach ($this->_customdata['users'] as $auser) {
                 if (has_capability('block/group_network:manageaccess', $coursecontext, $auser->id, false)) {
                     continue;
                 }
 
-                $tag = $DB->get_record('user_info_data', array('userid' => $auser->id, 'fieldid' => $netfield->id));
+                $tag = $DB->get_record('user_info_data', ['userid' => $auser->id, 'fieldid' => $netfield->id]);
                 if ($tag && ($tag->data == 1)) {
                     $authorisedusers[$auser->id] = fullname($auser);
                 } else {
@@ -82,16 +88,23 @@ class block_group_network_single_form extends moodleform {
                 }
             }
 
-            $mform->addElement('html', '<center><table width="400" class="accessformlabels"><tr><td align="center"><b>'.get_string('enabled', 'block_group_network'). '</b></td><td align="center"><b>'.get_string('disabled', 'block_group_network').'</b></td></tr></table></center>');
+            $html = '<center><table width="400" class="accessformlabels"><tr>';
+            $html .= '<td align="center"><b>'.get_string('enabled', 'block_group_network').'</b></td>';
+            $html .= '<td align="center"><b>'.get_string('disabled', 'block_group_network').'</b></td>';
+            $html .= '</tr></table></center>';
+            $mform->addElement('html', $html);
 
-            $group1 = array();
-            $group1[0] = & $mform->createElement('select', 'authorized', get_string('authorized', 'block_group_network'), $authorisedusers, array('size' => 10, 'style' => 'width:200px'));
-            $group1[1] = & $mform->createElement('select', 'unauthorized', get_string('unauthorized', 'block_group_network'), $unauthorisedusers, array('size' => 10, 'style' => 'width:200px'));
+            $attrs = ['size' => 10, 'style' => 'width:200px'];
+            $group1 = [];
+            $label = get_string('authorized', 'block_group_network');
+            $group1[0] = & $mform->createElement('select', 'authorized', $label, $authorisedusers, $attrs);
+            $label = get_string('unauthorized', 'block_group_network');
+            $group1[1] = & $mform->createElement('select', 'unauthorized', $label, $unauthorisedusers, $attrs);
             $group1[0]->setMultiple(true);
             $group1[1]->setMultiple(true);
             $mform->addGroup($group1, 'accessess', '', '&nbsp;&nbsp;', false);
 
-            $group2 = array();
+            $group2 = [];
             $group2[0] = & $mform->createElement('submit', 'disableusers', get_string('disable', 'block_group_network'));
             $group2[1] = & $mform->createElement('submit', 'enableusers', get_string('enable', 'block_group_network'));
             $group2[2] = & $mform->createElement('cancel', 'cancelbutton', get_string('cancel'));
@@ -102,8 +115,15 @@ class block_group_network_single_form extends moodleform {
         }
     }
 
-    function validation($data, $files = array()) {
-        $errors = array();
+    /**
+     * Form validation.
+     * @param object $data
+     * @param array $files
+     * @return mixed
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    public function validation($data, $files = []) {
+        $errors = [];
 
         return $errors;
     }

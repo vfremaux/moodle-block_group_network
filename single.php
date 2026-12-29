@@ -19,7 +19,6 @@
  * The teacher will then be able to give/remove networking possibilities
  *
  * @package block_group_network
- * @category blocks
  * @author Edouard Poncelet (edouard.poncelet@gmail.com)
  * @copyright valeisti (http://www.valeisti.fr)
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL
@@ -33,19 +32,19 @@ require('../../config.php');
 require_once($CFG->dirroot.'/blocks/group_network/single_form.php');
 require_once($CFG->dirroot.'/blocks/group_network/lib.php');
 
-$courseid = required_param('courseid', PARAM_INT); // needed for return
+$courseid = required_param('courseid', PARAM_INT); // Needed for return.
 $platformid = optional_param('platformid', 0, PARAM_INT);
 $blockid = required_param('blockid', PARAM_INT);
 
-if (!$instance = $DB->get_record('block_instances', array('id' => $blockid))) {
-    print_error('blockinvalidid');
+if (!$instance = $DB->get_record('block_instances', ['id' => $blockid])) {
+    throw new moodle_exception('blockinvalidid');
 }
 
 $theblock = block_instance('group_network', $instance);
 $context = context_block::instance($theblock->instance->id);
 
-if (!$course = $DB->get_record('course', array('id' => $courseid)) ) {
-    print_error('invalidcourseid');
+if (!$course = $DB->get_record('course', ['id' => $courseid]) ) {
+    throw new moodle_exception('invalidcourseid');
 }
 
 $coursecontext = context_course::instance($course->id);
@@ -62,13 +61,13 @@ $straction = get_string('netrole', 'block_group_network');
 $fullstr = get_string('single_full', 'block_group_network');
 $shortstr = '';
 
-$PAGE->navbar->add($course->fullname, new moodle_url('/course/view.php', array('id' => $courseid)), 'misc');
+$PAGE->navbar->add($course->fullname, new moodle_url('/course/view.php', ['id' => $courseid]), 'misc');
 $PAGE->navbar->add($straction, null, 'misc');
 
 $PAGE->set_title($fullstr);
 $PAGE->set_heading($SITE->fullname);
 $url = new moodle_url('/blocks/group_network/single.php');
-$PAGE->set_url($url, array());
+$PAGE->set_url($url, []);
 
 $users = get_enrolled_users($coursecontext);
 
@@ -79,7 +78,8 @@ echo $OUTPUT->heading(get_string('netrole', 'block_group_network'));
 if (empty($users)) {
     echo $OUTPUT->box($OUTPUT->notification(get_string('nousers', 'block_gorup_network')));
     echo '<div class="returntocourse" align="center"><p><hr/>';
-    echo $OUTPUT->single_button(new moodle_url('/course/view.php', array('id' => $courseid)), get_string('backtocourse','block_group_network'), 'get');
+    $backurl = new moodle_url('/course/view.php', ['id' => $courseid]);
+    echo $OUTPUT->single_button($backurl, get_string('backtocourse', 'block_group_network'), 'get');
     echo '</p></div>';
     echo $OUTPUT->footer();
     die;
@@ -87,19 +87,19 @@ if (empty($users)) {
 
 $choicemode = 'single';
 echo '<div id="targetchoice">';
-include($CFG->dirroot.'/blocks/group_network/targetchoice.php');
+require($CFG->dirroot.'/blocks/group_network/targetchoice.php');
 echo '</div>';
 
 if ($platformid) {
     $custom['mnethostid'] = $platformid;
     $custom['blockid'] = $blockid;
     $custom['users'] = $users;
-    $singleurl = new moodle_url('/blocks/group_network/single.php', array('blockid' => $blockid, 'courseid' => $COURSE->id));
+    $singleurl = new moodle_url('/blocks/group_network/single.php', ['blockid' => $blockid, 'courseid' => $COURSE->id]);
     $form = new block_group_network_single_form($singleurl, $custom);
 
     if ($form->is_cancelled()) {
-        redirect(new moodle_url('/course/view.php', array('id' => $courseid)));
-    } elseif ($data = $form->get_data()) {
+        redirect(new moodle_url('/course/view.php', ['id' => $courseid]));
+    } else if ($data = $form->get_data()) {
         access_process_data_single($data, $instance);
     }
 
@@ -107,7 +107,7 @@ if ($platformid) {
     echo get_string('accessinstructions', 'block_group_network');
     echo $OUTPUT->box_end();
 
-    $form = new block_group_network_single_form($singleurl, $custom); // to reload forms tate after changes
+    $form = new block_group_network_single_form($singleurl, $custom); // To reload forms tate after changes.
 
     echo '<center>';
     $form->display();
@@ -115,6 +115,7 @@ if ($platformid) {
 }
 
 echo '<div class="returntocourse" align="center"><p><hr/>';
-echo $OUTPUT->single_button(new moodle_url('/course/view.php', array('id' => $courseid)), get_string('backtocourse','block_group_network'), 'get');
+$backurl = new moodle_url('/course/view.php', ['id' => $courseid]);
+echo $OUTPUT->single_button($backurl, get_string('backtocourse', 'block_group_network'), 'get');
 echo '</p></div>';
 echo $OUTPUT->footer($course);
